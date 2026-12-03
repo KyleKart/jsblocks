@@ -352,6 +352,9 @@ let currentFontFamily = savedPrefs.fontFamily;
 let currentFontSize = savedPrefs.fontSize;
 let currentRenderer = savedPrefs.renderer;
 
+const fontInput = document.getElementById('customFontFamilyInput');
+const sizeInput = document.getElementById('customFontSizeInput');
+
 let workspace = Blockly.inject('blocklyDiv', {
   toolbox: document.getElementById('toolbox'),
   trashcan: true,
@@ -369,9 +372,10 @@ function readSavedPreferences() {
       return { fontFamily: null, fontSize: null, renderer: 'geras' };
     }
     const saved = JSON.parse(raw);
+    const parsedSize = Number(saved.fontSize);
     return {
       fontFamily: saved.fontFamily || null,
-      fontSize: saved.fontSize ? Number(saved.fontSize) : null,
+      fontSize: Number.isFinite(parsedSize) && parsedSize > 0 ? parsedSize : null,
       renderer: saved.renderer || 'geras',
     };
   } catch (err) {
@@ -389,6 +393,28 @@ function saveBlocklyPreferences() {
     }));
   } catch (err) {
     console.warn('Could not save Blockly preferences:', err);
+  }
+}
+
+function syncInputsFromState() {
+  if (fontInput) {
+    const presetFonts = Array.from(document.querySelectorAll('.font-select:not(.font-default)'))
+      .map(el => el.getAttribute('data-font'));
+    if (!currentFontFamily) {
+      fontInput.value = '';
+    } else if (!presetFonts.includes(currentFontFamily)) {
+      fontInput.value = currentFontFamily;
+    } else if (document.activeElement !== fontInput) {
+      fontInput.value = '';
+    }
+  }
+
+  if (sizeInput) {
+    if (currentFontSize && document.activeElement !== sizeInput) {
+      sizeInput.value = String(currentFontSize);
+    } else if (!currentFontSize && document.activeElement !== sizeInput) {
+      sizeInput.value = '';
+    }
   }
 }
 
@@ -410,11 +436,16 @@ function updateActiveMenuIndicators() {
     const isActive = renderer ? renderer === currentRenderer : (currentRenderer === 'geras' && el.classList.contains('renderer-default'));
     el.classList.toggle('active', isActive);
   });
+
+  syncInputsFromState();
 }
 
 function updateBlocklyTypography(fontFamily, fontSize, { skipSave = false } = {}) {
-  currentFontFamily = fontFamily || null;
-  currentFontSize = fontSize ? Number(fontSize) : null;
+  currentFontFamily = fontFamily ? String(fontFamily).trim() : null;
+  const numericSize = Number(fontSize);
+  currentFontSize = fontSize !== null && fontSize !== '' && Number.isFinite(numericSize) && numericSize > 0
+    ? numericSize
+    : null;
 
   if (!currentFontFamily && !currentFontSize) {
     resetBlocklyTypography({ skipSave });
@@ -510,6 +541,15 @@ document.querySelector('.font-default')?.addEventListener('click', () => {
   }
 });
 
+fontInput?.addEventListener('click', (e) => {
+  e.stopPropagation();
+});
+
+fontInput?.addEventListener('input', (e) => {
+  const val = e.target.value.trim();
+  updateBlocklyTypography(val || null, currentFontSize);
+});
+
 document.querySelectorAll('.size-select:not(.size-default)').forEach(el => {
   el.addEventListener('click', (e) => {
     updateBlocklyTypography(currentFontFamily, e.currentTarget.getAttribute('data-size'));
@@ -521,6 +561,27 @@ document.querySelector('.size-default')?.addEventListener('click', () => {
     updateBlocklyTypography(currentFontFamily, null);
   } else {
     resetBlocklyTypography();
+  }
+});
+
+sizeInput?.addEventListener('click', (e) => {
+  e.stopPropagation();
+});
+
+sizeInput?.addEventListener('input', (e) => {
+  const raw = e.target.value.trim();
+  if (!raw) {
+    if (currentFontFamily) {
+      updateBlocklyTypography(currentFontFamily, null);
+    } else {
+      resetBlocklyTypography();
+    }
+    return;
+  }
+
+  const num = Number(raw);
+  if (Number.isFinite(num) && num >= 6 && num <= 72) {
+    updateBlocklyTypography(currentFontFamily, num);
   }
 });
 
@@ -538,6 +599,8 @@ document.getElementById('menuResetTheme')?.addEventListener('click', () => {
   currentFontFamily = null;
   currentFontSize = null;
   currentRenderer = 'geras';
+  if (fontInput) fontInput.value = '';
+  if (sizeInput) sizeInput.value = '';
   setBlocklyRenderer('geras', { skipSave: true });
   resetBlocklyTypography({ skipSave: true });
   saveBlocklyPreferences();

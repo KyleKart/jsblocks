@@ -30,39 +30,54 @@
       </div>
     </div>
 
-    <div class="menu-item">
-      <span>View</span>
-      <div class="dropdown-content submenu-container">
-        <div class="submenu-label">Font Family</div>
-        <div class="menu-option font-select font-default">Default</div>
-        <div class="menu-option font-select" data-font="Arial, sans-serif">Arial</div>
-        <div class="menu-option font-select" data-font='"Fira Code", monospace'>Fira Code</div>
-        <div class="menu-option font-select" data-font='"JetBrains Mono", monospace'>JetBrains Mono</div>
-        <div class="menu-option font-select" data-font='"Miracode", monospace'>Miracode</div>
-        <div class="submenu-divider"></div>
-
-        <div class="submenu-label">Font Size</div>
-        <div class="menu-option size-select size-default">Default</div>
-        <div class="menu-option size-select" data-size="10">10px</div>
-        <div class="menu-option size-select" data-size="12">12px</div>
-        <div class="menu-option size-select" data-size="14">14px</div>
-        <div class="menu-option size-select" data-size="16">16px</div>
-
-        <div class="submenu-divider"></div>
-
-        <div class="submenu-label">Renderer</div>
-        <div class="menu-option renderer-select renderer-default">Default</div>
-        <div class="menu-option renderer-select" data-renderer="geras">Geras</div>
-        <div class="menu-option renderer-select" data-renderer="thrasos">Thrasos</div>
-        <div class="menu-option renderer-select" data-renderer="zelos">Zelos</div>
-
-        <div class="submenu-divider"></div>
-
-
-        <div id="menuResetTheme" class="menu-option">Reset All</div>
-      </div>
+<div class="menu-item">
+  <span>View</span>
+  <div class="dropdown-content submenu-container">
+    <div class="submenu-label">Font Family</div>
+    <div class="menu-option font-select font-default">Default</div>
+    <div class="menu-option font-select" data-font="Arial, sans-serif">Arial</div>
+    <div class="menu-option font-select" data-font='"Fira Code", monospace'>Fira Code</div>
+    <div class="menu-option font-select" data-font='"JetBrains Mono", monospace'>JetBrains Mono</div>
+    <div class="menu-option font-select" data-font='"Miracode", monospace'>Miracode</div>
+    <div class="menu-option custom-input-row">
+      <input
+        type="text"
+        id="customFontFamilyInput"
+        class="view-menu-input"
+        placeholder="Custom font (e.g. Cascadia Code)"
+        autocomplete="off"
+        spellcheck="false"
+      />
     </div>
+    <div class="submenu-divider"></div>
+
+    <div class="submenu-label">Font Size</div>
+    <div class="menu-option size-select size-default">Default</div>
+    <div class="menu-option custom-input-row">
+      <input
+        type="number"
+        id="customFontSizeInput"
+        class="view-menu-input"
+        placeholder="Size in px (e.g. 14)"
+        min="6"
+        max="72"
+        step="1"
+      />
+    </div>
+
+    <div class="submenu-divider"></div>
+
+    <div class="submenu-label">Renderer</div>
+    <div class="menu-option renderer-select renderer-default">Default</div>
+    <div class="menu-option renderer-select" data-renderer="geras">Geras</div>
+    <div class="menu-option renderer-select" data-renderer="thrasos">Thrasos</div>
+    <div class="menu-option renderer-select" data-renderer="zelos">Zelos</div>
+
+    <div class="submenu-divider"></div>
+
+    <div id="menuResetTheme" class="menu-option">Reset All</div>
   </div>
+</div>
 
   <div id="main">
     <div id="blocklyDiv"></div>
