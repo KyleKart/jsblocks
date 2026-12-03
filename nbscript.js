@@ -355,15 +355,77 @@ const workspace = Blockly.inject('blocklyDiv', {
     plugins: { backpack: Blockly.WorkspaceBackpack }
 });
 
+const STORAGE_KEY = 'blocklyTypographySettings';
+
 let currentFontFamily = null;
 let currentFontSize = null;
+let currentRenderer = 'geras';
 
-function updateBlocklyTypography(fontFamily, fontSize) {
-  currentFontFamily = fontFamily;
+function saveBlocklyPreferences() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      fontFamily: currentFontFamily,
+      fontSize: currentFontSize,
+      renderer: currentRenderer,
+    }));
+  } catch (err) {
+    console.warn('Could not save Blockly preferences:', err);
+  }
+}
+
+function updateActiveMenuIndicators() {
+  document.querySelectorAll('.font-select').forEach(el => {
+    const font = el.getAttribute('data-font');
+    const isActive = currentFontFamily ? font === currentFontFamily : el.classList.contains('font-default');
+    el.classList.toggle('active', isActive);
+  });
+
+  document.querySelectorAll('.size-select').forEach(el => {
+    const size = el.getAttribute('data-size');
+    const isActive = currentFontSize ? Number(size) === currentFontSize : el.classList.contains('size-default');
+    el.classList.toggle('active', isActive);
+  });
+
+  document.querySelectorAll('.renderer-select').forEach(el => {
+    const renderer = el.getAttribute('data-renderer');
+    const isActive = renderer ? renderer === currentRenderer : (currentRenderer === 'geras' && el.classList.contains('renderer-default'));
+    el.classList.toggle('active', isActive);
+  });
+}
+
+function loadBlocklyPreferences() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      updateActiveMenuIndicators();
+      return;
+    }
+
+    const saved = JSON.parse(raw);
+    currentRenderer = saved.renderer || 'geras';
+    currentFontFamily = saved.fontFamily || null;
+    currentFontSize = saved.fontSize ? Number(saved.fontSize) : null;
+
+    if (currentRenderer !== 'geras') {
+      setBlocklyRenderer(currentRenderer, { skipSave: true });
+    }
+
+    if (currentFontFamily || currentFontSize) {
+      updateBlocklyTypography(currentFontFamily, currentFontSize, { skipSave: true });
+    }
+  } catch (err) {
+    console.warn('Could not load Blockly preferences:', err);
+  }
+
+  updateActiveMenuIndicators();
+}
+
+function updateBlocklyTypography(fontFamily, fontSize, { skipSave = false } = {}) {
+  currentFontFamily = fontFamily || null;
   currentFontSize = fontSize ? Number(fontSize) : null;
 
   if (!currentFontFamily && !currentFontSize) {
-    resetBlocklyTypography();
+    resetBlocklyTypography({ skipSave });
     return;
   }
 
@@ -385,22 +447,21 @@ function updateBlocklyTypography(fontFamily, fontSize) {
     document.head.appendChild(styleEl);
   }
 
-  let cssRules = '';
-  if (currentFontFamily || currentFontSize) {
-    cssRules = `
-      .blocklyText, .blocklyEditableText, .blocklyHtmlInput {
-        ${currentFontFamily ? `font-family: ${currentFontFamily} !important;` : ''}
-        ${currentFontSize ? `font-size: ${currentFontSize}px !important;` : ''}
-        font-variant-ligatures: common-ligatures contextual !important;
-        -webkit-font-feature-settings: "liga" 1, "calt" 1 !important;
-        font-feature-settings: "liga" 1, "calt" 1 !important;
-      }
-    `;
-  }
-  styleEl.innerHTML = cssRules;
+  styleEl.innerHTML = `
+    .blocklyText, .blocklyEditableText, .blocklyHtmlInput {
+      ${currentFontFamily ? `font-family: ${currentFontFamily} !important;` : ''}
+      ${currentFontSize ? `font-size: ${currentFontSize}px !important;` : ''}
+      font-variant-ligatures: common-ligatures contextual !important;
+      -webkit-font-feature-settings: "liga" 1, "calt" 1 !important;
+      font-feature-settings: "liga" 1, "calt" 1 !important;
+    }
+  `;
+
+  updateActiveMenuIndicators();
+  if (!skipSave) saveBlocklyPreferences();
 }
 
-function resetBlocklyTypography() {
+function resetBlocklyTypography({ skipSave = false } = {}) {
   currentFontFamily = null;
   currentFontSize = null;
 
@@ -410,51 +471,13 @@ function resetBlocklyTypography() {
   if (styleEl) {
     styleEl.innerHTML = '';
   }
+
+  updateActiveMenuIndicators();
+  if (!skipSave) saveBlocklyPreferences();
 }
 
-document.querySelectorAll('.font-select:not(.font-default)').forEach(el => {
-  el.addEventListener('click', (e) => {
-    updateBlocklyTypography(e.target.getAttribute('data-font'), currentFontSize);
-  });
-});
-
-document.querySelector('.font-default').addEventListener('click', () => {
-  if (currentFontSize) {
-    updateBlocklyTypography(null, currentFontSize);
-  } else {
-    resetBlocklyTypography();
-  }
-});
-
-document.querySelectorAll('.size-select').forEach(el => {
-  el.addEventListener('click', (e) => {
-    updateBlocklyTypography(currentFontFamily, e.target.getAttribute('data-size'));
-  });
-});
-
-document.getElementById('menuResetTheme').addEventListener('click', () => {
-  resetBlocklyTypography();
-  setBlocklyRenderer("geras");
-});
-
-document.querySelectorAll('.size-select:not(.size-default)').forEach(el => {
-  el.addEventListener('click', (e) => {
-    updateBlocklyTypography(currentFontFamily, e.target.getAttribute('data-size'));
-  });
-});
-
-document.querySelector('.size-default').addEventListener('click', () => {
-  if (currentFontFamily) {
-    updateBlocklyTypography(currentFontFamily, null);
-  } else {
-    resetBlocklyTypography();
-  }
-});
-
-let currentRenderer = 'geras';
-
-function setBlocklyRenderer(rendererName) {
-  currentRenderer = rendererName;
+function setBlocklyRenderer(rendererName, { skipSave = false } = {}) {
+  currentRenderer = rendererName || 'geras';
 
   const xmlDom = Blockly.Xml.workspaceToDom(workspace);
 
@@ -469,19 +492,61 @@ function setBlocklyRenderer(rendererName) {
   Blockly.Xml.domToWorkspace(xmlDom, workspace);
 
   if (currentFontFamily || currentFontSize) {
-    updateBlocklyTypography(currentFontFamily, currentFontSize);
+    updateBlocklyTypography(currentFontFamily, currentFontSize, { skipSave: true });
   }
+
+  updateActiveMenuIndicators();
+  if (!skipSave) saveBlocklyPreferences();
 }
 
-document.querySelectorAll('.renderer-select').forEach(el => {
+document.querySelectorAll('.font-select:not(.font-default)').forEach(el => {
   el.addEventListener('click', (e) => {
-    setBlocklyRenderer(e.target.getAttribute('data-renderer'));
+    updateBlocklyTypography(e.currentTarget.getAttribute('data-font'), currentFontSize);
   });
 });
 
-document.querySelector('.renderer-default').addEventListener('click', () => {
-    setBlocklyRenderer("geras");
+document.querySelector('.font-default')?.addEventListener('click', () => {
+  if (currentFontSize) {
+    updateBlocklyTypography(null, currentFontSize);
+  } else {
+    resetBlocklyTypography();
+  }
 });
+
+document.querySelectorAll('.size-select:not(.size-default)').forEach(el => {
+  el.addEventListener('click', (e) => {
+    updateBlocklyTypography(currentFontFamily, e.currentTarget.getAttribute('data-size'));
+  });
+});
+
+document.querySelector('.size-default')?.addEventListener('click', () => {
+  if (currentFontFamily) {
+    updateBlocklyTypography(currentFontFamily, null);
+  } else {
+    resetBlocklyTypography();
+  }
+});
+
+document.querySelectorAll('.renderer-select:not(.renderer-default)').forEach(el => {
+  el.addEventListener('click', (e) => {
+    setBlocklyRenderer(e.currentTarget.getAttribute('data-renderer'));
+  });
+});
+
+document.querySelector('.renderer-default')?.addEventListener('click', () => {
+  setBlocklyRenderer('geras');
+});
+
+document.getElementById('menuResetTheme')?.addEventListener('click', () => {
+  currentFontFamily = null;
+  currentFontSize = null;
+  currentRenderer = 'geras';
+  setBlocklyRenderer('geras', { skipSave: true });
+  resetBlocklyTypography({ skipSave: true });
+  saveBlocklyPreferences();
+});
+
+loadBlocklyPreferences();
 
 function addColourContextMenu(block) {
   block.customContextMenu = function (options) {
