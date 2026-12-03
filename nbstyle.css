@@ -44,15 +44,43 @@ body {
     display: block;
 }
 
-.dropdown-content div:not(.submenu-divider):not(.submenu-label) {
+.dropdown-content div:not(.submenu-divider):not(.submenu-label):not(.custom-input-row) {
     padding: 8px 12px;
     white-space: nowrap;
     cursor: pointer;
 }
 
-.dropdown-content div:not(.submenu-divider):not(.submenu-label):hover {
+.dropdown-content div:not(.submenu-divider):not(.submenu-label):not(.custom-input-row):hover {
     background-color: #007acc;
     color: white;
+}
+
+.custom-input-row {
+    padding: 6px 12px;
+    cursor: default;
+}
+
+.view-menu-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-family: sans-serif;
+    color: #333333;
+    background-color: #ffffff;
+    border: 1px solid #bbb;
+    border-radius: 3px;
+    outline: none;
+}
+
+.view-menu-input:focus {
+    border-color: #007acc;
+    box-shadow: 0 0 0 2px rgba(0, 122, 204, 0.2);
+}
+
+.menu-option.active::before {
+    content: "✓ ";
+    font-weight: bold;
 }
 
 .submenu-divider {
