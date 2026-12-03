@@ -345,21 +345,40 @@ jsGen.forBlock['js_hat'] = (block, generator) => {
     return generator.statementToCode(block, 'DO');
 };
 
-const workspace = Blockly.inject('blocklyDiv', {
-    toolbox: document.getElementById('toolbox'),
-    trashcan: true,
-    zoom: { controls: true, wheel: true, startScale: 1, maxScale: 3, minScale: 0.4 },
-    move: { scrollbars: true, drag: true, wheel: true },
-    grid: { spacing: 20, length: 3, colour: '#ccc', snap: true },
-    renderer: 'geras',
-    plugins: { backpack: Blockly.WorkspaceBackpack }
-});
-
 const STORAGE_KEY = 'blocklyTypographySettings';
 
-let currentFontFamily = null;
-let currentFontSize = null;
-let currentRenderer = 'geras';
+const savedPrefs = readSavedPreferences();
+let currentFontFamily = savedPrefs.fontFamily;
+let currentFontSize = savedPrefs.fontSize;
+let currentRenderer = savedPrefs.renderer;
+
+let workspace = Blockly.inject('blocklyDiv', {
+  toolbox: document.getElementById('toolbox'),
+  trashcan: true,
+  zoom: { controls: true, wheel: true, startScale: 1, maxScale: 3, minScale: 0.4 },
+  move: { scrollbars: true, drag: true, wheel: true },
+  grid: { spacing: 20, length: 3, colour: '#ccc', snap: true },
+  renderer: currentRenderer,
+  plugins: { backpack: Blockly.WorkspaceBackpack }
+});
+
+function readSavedPreferences() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      return { fontFamily: null, fontSize: null, renderer: 'geras' };
+    }
+    const saved = JSON.parse(raw);
+    return {
+      fontFamily: saved.fontFamily || null,
+      fontSize: saved.fontSize ? Number(saved.fontSize) : null,
+      renderer: saved.renderer || 'geras',
+    };
+  } catch (err) {
+    console.warn('Could not read Blockly preferences:', err);
+    return { fontFamily: null, fontSize: null, renderer: 'geras' };
+  }
+}
 
 function saveBlocklyPreferences() {
   try {
@@ -391,33 +410,6 @@ function updateActiveMenuIndicators() {
     const isActive = renderer ? renderer === currentRenderer : (currentRenderer === 'geras' && el.classList.contains('renderer-default'));
     el.classList.toggle('active', isActive);
   });
-}
-
-function loadBlocklyPreferences() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      updateActiveMenuIndicators();
-      return;
-    }
-
-    const saved = JSON.parse(raw);
-    currentRenderer = saved.renderer || 'geras';
-    currentFontFamily = saved.fontFamily || null;
-    currentFontSize = saved.fontSize ? Number(saved.fontSize) : null;
-
-    if (currentRenderer !== 'geras') {
-      setBlocklyRenderer(currentRenderer, { skipSave: true });
-    }
-
-    if (currentFontFamily || currentFontSize) {
-      updateBlocklyTypography(currentFontFamily, currentFontSize, { skipSave: true });
-    }
-  } catch (err) {
-    console.warn('Could not load Blockly preferences:', err);
-  }
-
-  updateActiveMenuIndicators();
 }
 
 function updateBlocklyTypography(fontFamily, fontSize, { skipSave = false } = {}) {
@@ -486,7 +478,12 @@ function setBlocklyRenderer(rendererName, { skipSave = false } = {}) {
 
   workspace = Blockly.inject(blocklyDiv, {
     toolbox: document.getElementById('toolbox'),
+    trashcan: true,
+    zoom: { controls: true, wheel: true, startScale: 1, maxScale: 3, minScale: 0.4 },
+    move: { scrollbars: true, drag: true, wheel: true },
+    grid: { spacing: 20, length: 3, colour: '#ccc', snap: true },
     renderer: currentRenderer,
+    plugins: { backpack: Blockly.WorkspaceBackpack }
   });
 
   Blockly.Xml.domToWorkspace(xmlDom, workspace);
@@ -546,7 +543,11 @@ document.getElementById('menuResetTheme')?.addEventListener('click', () => {
   saveBlocklyPreferences();
 });
 
-loadBlocklyPreferences();
+if (currentFontFamily || currentFontSize) {
+  updateBlocklyTypography(currentFontFamily, currentFontSize, { skipSave: true });
+} else {
+  updateActiveMenuIndicators();
+}
 
 function addColourContextMenu(block) {
   block.customContextMenu = function (options) {
